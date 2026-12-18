@@ -189,6 +189,16 @@ class TestLoans(LibraryTestCase):
         self.assertEqual(self.member.rights_left(days_after(33)), 2)
         self.assertEqual(self.member.rights_left(days_after(34)), 3)
 
+    def test_simulated_today_is_used_everywhere(self):
+        file_manager.SIMULATED_TODAY = DAY
+        try:
+            loan = self.library.borrow_book(self.member, self.book("B001"),
+                                            "paperback")
+            self.assertEqual(loan.loan_date, DAY)
+            self.assertEqual(loan.due_date, days_after(14))
+        finally:
+            file_manager.SIMULATED_TODAY = None
+
     def test_return_on_time_gives_no_lock(self):
         loan = self.borrow("B001", DAY)
         self.assertFalse(self.library.return_loan(loan, days_after(14)))

@@ -5,15 +5,13 @@ from Antiquus Bookstore. Borrowing and returning happen at the library
 desk, so those are done from the librarian menu.
 """
 
-from datetime import date
-
 from exceptions import (
     BookNotAvailableError,
     DataFileError,
     LibraryError,
     NotFoundError,
 )
-from file_manager import format_date
+from file_manager import current_date, format_date
 from models.book import OTHERS
 from models.order import (
     DELIVERY_DAYS,
@@ -202,7 +200,7 @@ def print_book_details(book, show_holders):
 
     Librarians (show_holders=True) also see who has each copy.
     """
-    today = date.today()
+    today = current_date()
     print_header(str(book))
     for cover_type in ("paperback", "hardcover"):
         copies = book.loanable_copies(cover_type)
@@ -263,14 +261,14 @@ def loan_description(book, cover_type):
 
 def rights_summary(member):
     """Return the short "Borrowed / Borrowing rights" line of a member."""
-    today = date.today()
+    today = current_date()
     return (f"Borrowed: {len(member.active_loans())}/{member.MAX_LOANS}   "
             f"Borrowing rights left: {member.rights_left_text(today)}")
 
 
 def print_member_status(member):
     """Print the loans, locks and borrowing rights of a member."""
-    today = date.today()
+    today = current_date()
     active = member.active_loans()
     print(f"Member: {member.username}")
     print(f"  Borrowed books        : {len(active)} of {member.MAX_LOANS}")
@@ -346,7 +344,7 @@ def register_return(library):
         pause()
         return
 
-    today = date.today()
+    today = current_date()
 
     def loan_line(loan):
         return (f"{loan.book_title()} [{loan.copy_id}] - "
@@ -372,7 +370,7 @@ def register_return(library):
 
 def print_loans(loans, empty_message):
     """Print one line per loan, or a message if the list is empty."""
-    today = date.today()
+    today = current_date()
     if not loans:
         print(empty_message)
     for loan in loans:
@@ -383,7 +381,7 @@ def print_loans(loans, empty_message):
 def show_penalties(library):
     """Print the overdue books and the rights locked by late returns."""
     print_header("Active penalties")
-    today = date.today()
+    today = current_date()
     overdue = library.overdue_loans(today)
     locks = library.active_locks(today)
 
@@ -666,7 +664,7 @@ def checkout(bookstore, cart):
         pause()
         return False
     print(f"\nOrder {order.order_id} placed! Total: €{order.total:.2f}")
-    print(order.status_text(date.today()))
+    print(order.status_text(current_date()))
     pause()
     return True
 
@@ -712,7 +710,7 @@ def cart_menu(bookstore, cart):
 def show_my_orders(bookstore, member):
     """Print the orders of the member with their status."""
     print_header("My orders")
-    today = date.today()
+    today = current_date()
     orders = bookstore.orders_for(member.username)
     if not orders:
         print("You have not ordered anything yet.")
@@ -754,7 +752,7 @@ def member_menu(library, bookstore, member):
     # The cart lives as long as the member is logged in.
     cart = Order(member.username)
     while True:
-        today = date.today()
+        today = current_date()
         print_header(f"MEMBER MENU - {member.username}")
         catalogue_label = "Browse catalogue"
         if member.overdue_loans(today):

@@ -18,6 +18,18 @@ DATA_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 # the user in the European day/month/year format.
 DISPLAY_FORMAT = "%d/%m/%Y"
 
+# The whole program asks current_date() for "today". Leave this as None to
+# use the real date, or set a date such as date(2026, 11, 20) to run the
+# program as if it were that day.
+SIMULATED_TODAY = None
+
+
+def current_date():
+    """Return the date the program treats as today."""
+    if SIMULATED_TODAY is None:
+        return date.today()
+    return SIMULATED_TODAY
+
 
 def get_path(filename, folder=DATA_FOLDER):
     """Return the full path of a data file."""

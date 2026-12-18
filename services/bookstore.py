@@ -4,8 +4,6 @@ Home delivery and card payment are shown as "work in progress". For now
 an order can only be picked up at the library and paid on delivery.
 """
 
-from datetime import date
-
 import file_manager
 from exceptions import EmptyCartError, NotFoundError, OutOfStockError
 from models.order import Order
@@ -142,10 +140,10 @@ class Bookstore:
         for item_id, quantity in cart.items.items():
             self.get_item(item_id).reduce_stock(quantity)
 
-        # As in the library, the order date comes from date.today() so
-        # the ready date is always relative to the real current day.
+        # As in the library, the order date comes from current_date(), so
+        # the ready date always follows the program's "today".
         if today is None:
-            today = date.today()
+            today = file_manager.current_date()
         cart.order_id = self._next_order_id()
         cart.order_date = today
         cart.delivery = delivery

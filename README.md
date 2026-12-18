@@ -176,10 +176,20 @@ is run.)
 
 ## Dates
 
-All new dates (loan date, due date, return date, order date) come from
-`date.today()`. Nobody knows when the program will be opened, so fixed dates
-would make the data go stale. Only the two demo loans of `bob` and `carol` have
-fixed dates in the past, on purpose, to demonstrate overdue books.
+All new dates (loan date, due date, return date, order date) come from one
+function, `current_date()` in `file_manager.py`. By default it returns the real
+date: nobody knows when the program will be opened, so fixed dates would make
+the data go stale. Only the two demo loans of `bob` and `carol` have fixed
+dates in the past, on purpose, to demonstrate overdue books.
+
+To run the whole program on a fixed day, change one line in `file_manager.py`:
+
+```python
+SIMULATED_TODAY = date(2026, 11, 20)
+```
+
+Every screen, loan and order then uses that day. Set it back to `None` to use
+the real date again.
 
 ## Files
 

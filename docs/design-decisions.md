@@ -44,7 +44,8 @@ Decisions for the B100 Individual Project, written down before starting the code
 - A member can't have two copies of the same book at once.
 - Every late return locks 1 borrowing right for 14 days from the return day. Locks stack: a member who returns 3 books late can't borrow anything for 2 weeks. The end date is saved in the loan record, so nothing has to run in the background.
 - No renewals and no reservations.
-- All new dates come from `date.today()`, since there is no way to know when the program will be run and fixed dates would go out of date.
+- All new dates come from the real date, since there is no way to know when the program will be run and fixed dates would go out of date.
+- "Today" comes from a single function (`current_date()` in `file_manager.py`) and nowhere else. One setting there (`SIMULATED_TODAY`) can switch the whole program to a fixed day, so the dates stay consistent everywhere.
 - The sample data has only 1-2 deliberately old loan records (to show overdue books). No ready-made penalty records.
 
 ### Member side

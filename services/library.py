@@ -1,6 +1,6 @@
 """The Library service: accounts, catalogue, loans and returns."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import file_manager
 from exceptions import (
@@ -30,14 +30,14 @@ USERNAME_EXTRA_CHARS = "_.-"
 
 
 def get_today(today=None):
-    """Return today's date, or the date given by a test.
+    """Return the date given by a test, or else the program's today.
 
-    Dates come from date.today() instead of being written into the code,
-    since nobody knows when the program will be opened. The tests pass
-    their own date so they can check the rules on specific days.
+    Dates come from current_date() instead of being written into the
+    code, since nobody knows when the program will be opened. The tests
+    pass their own date so they can check the rules on specific days.
     """
     if today is None:
-        return date.today()
+        return file_manager.current_date()
     return today
 
 
