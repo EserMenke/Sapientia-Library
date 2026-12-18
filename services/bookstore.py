@@ -1,0 +1,171 @@
+"""Antiquus Bookstore, the library's partner: stock, prices and orders.
+
+Home delivery and card payment are shown as "work in progress". For now
+an order can only be picked up at the library and paid on delivery.
+"""
+
+from datetime import date
+
+import file_manager
+from exceptions import EmptyCartError, NotFoundError, OutOfStockError
+from models.order import Order
+from models.store_item import StoreItem
+
+STOCK_FILE = "store_stock.csv"
+ORDERS_FILE = "orders.csv"
+
+STOCK_FIELDS = ["book_id", "price", "stock", "on_sale"]
+ORDER_FIELDS = ["order_id", "username", "order_date", "delivery",
+                "payment", "items", "total"]
+
+# Volume discount on the whole order: (minimum number of books, rate).
+# Checked from the largest tier down, so 10 books get 20%, not 10%.
+TIER_DISCOUNTS = [(10, 0.20), (5, 0.15), (3, 0.10)]
+
+
+class Bookstore:
+    """Sells books to library members."""
+
+    def __init__(self, library, data_folder=file_manager.DATA_FOLDER):
+        self.library = library
+        self.data_folder = data_folder
+        self.items = {}    # book_id -> StoreItem
+        self.orders = []
+
+    # Loading and saving
+
+    def load(self):
+        """Read the stock and order files."""
+        for row in file_manager.read_rows(STOCK_FILE, self.data_folder):
+            book = self.library.books.get(row["book_id"])
+            if book is None:
+                continue
+            item = StoreItem(book, float(row["price"]), int(row["stock"]),
+                             row["on_sale"] == "yes")
+            self.items[book.book_id] = item
+
+        for row in file_manager.read_rows(ORDERS_FILE, self.data_folder):
+            order = Order(
+                row["username"],
+                row["order_id"],
+                file_manager.parse_date(row["order_date"]),
+                row["delivery"],
+                row["payment"],
+                float(row["total"]),
+            )
+            order.load_items_from_text(row["items"])
+            self.orders.append(order)
+
+    def save_stock(self):
+        """Write the current stock back to the stock file."""
+        rows = []
+        for item in self.items.values():
+            rows.append(item.to_row())
+        file_manager.write_rows(STOCK_FILE, STOCK_FIELDS, rows,
+                                self.data_folder)
+
+    # Shopping
+
+    def get_item(self, book_id):
+        """Return the StoreItem of a book, or raise NotFoundError."""
+        item = self.items.get(book_id)
+        if item is None:
+            raise NotFoundError("Book in the bookstore", book_id)
+        return item
+
+    def add_to_cart(self, cart, book_id, quantity):
+        """Add copies to the cart if there is enough stock.
+
+        Raises ValueError for a quantity below 1 and OutOfStockError if the
+        store does not have that many.
+        """
+        if quantity <= 0:
+            raise ValueError("quantity must be at least 1")
+        item = self.get_item(book_id)
+        wanted = cart.quantity_of(book_id) + quantity
+        if not item.has_enough(wanted):
+            raise OutOfStockError(item.book.title, wanted, item.stock)
+        cart.add_item(book_id, quantity)
+
+    def tier_rate(self, quantity):
+        """Return the volume discount rate for a number of books."""
+        for minimum, rate in TIER_DISCOUNTS:
+            if quantity >= minimum:
+                return rate
+        return 0.0
+
+    def calculate_totals(self, cart):
+        """Work out the prices of a cart and return them in a dictionary.
+
+        The 20% sale price comes first, then the volume discount is taken off
+        that. Keys: full_price, sale_savings, after_sale, tier_rate,
+        tier_savings, total.
+        """
+        full_price = 0.0
+        after_sale = 0.0
+        for book_id, quantity in cart.items.items():
+            item = self.get_item(book_id)
+            full_price += item.price * quantity
+            after_sale += item.unit_price() * quantity
+        rate = self.tier_rate(cart.total_quantity())
+        tier_savings = after_sale * rate
+        return {
+            "full_price": round(full_price, 2),
+            "sale_savings": round(full_price - after_sale, 2),
+            "after_sale": round(after_sale, 2),
+            "tier_rate": rate,
+            "tier_savings": round(tier_savings, 2),
+            "total": round(after_sale - tier_savings, 2),
+        }
+
+    def place_order(self, cart, delivery, payment, today=None):
+        """Turn the cart into a saved order and reduce the stock.
+
+        The stock of every book is checked before anything changes, so an
+        order never goes through only halfway. Returns the order.
+        """
+        if cart.is_empty():
+            raise EmptyCartError()
+        for book_id, quantity in cart.items.items():
+            item = self.get_item(book_id)
+            if not item.has_enough(quantity):
+                raise OutOfStockError(item.book.title, quantity, item.stock)
+
+        for book_id, quantity in cart.items.items():
+            self.get_item(book_id).reduce_stock(quantity)
+
+        # As in the library, the order date comes from date.today() so
+        # the ready date is always relative to the real current day.
+        if today is None:
+            today = date.today()
+        cart.order_id = self._next_order_id()
+        cart.order_date = today
+        cart.delivery = delivery
+        cart.payment = payment
+        cart.total = self.calculate_totals(cart)["total"]
+
+        self.orders.append(cart)
+        self.save_stock()
+        file_manager.append_row(ORDERS_FILE, ORDER_FIELDS, cart.to_row(),
+                                self.data_folder)
+        return cart
+
+    def orders_for(self, username):
+        """Return the orders of one member, newest first."""
+        result = []
+        for order in self.orders:
+            if order.username == username:
+                result.append(order)
+        result.reverse()
+        return result
+
+    def _next_order_id(self):
+        """Return the next free order number, e.g. "#003"."""
+        highest = 0
+        for order in self.orders:
+            number = int(order.order_id.lstrip("#"))
+            if number > highest:
+                highest = number
+        # ":03d" means "at least three digits", so after #999 the number
+        # simply grows to #1000 on its own.
+        return f"#{highest + 1:03d}"

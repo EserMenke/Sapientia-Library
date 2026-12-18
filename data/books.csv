@@ -1,0 +1,267 @@
+book_id,title,author,year
+B001,Animal Farm,George Orwell,1945
+B002,Anna Karenina,Leo Tolstoy,1878
+B003,Atonement,Ian McEwan,2001
+B004,Americanah,Chimamanda Ngozi Adichie,2013
+B005,As I Lay Dying,William Faulkner,1930
+B006,All Quiet on the Western Front,Erich Maria Remarque,1929
+B007,Alice's Adventures in Wonderland,Lewis Carroll,1865
+B008,The Alchemist,Paulo Coelho,1988
+B009,The Age of Innocence,Edith Wharton,1920
+B010,Austerlitz,W. G. Sebald,2001
+B011,Brave New World,Aldous Huxley,1932
+B012,Beloved,Toni Morrison,1987
+B013,The Brothers Karamazov,Fyodor Dostoevsky,1880
+B014,Bleak House,Charles Dickens,1853
+B015,The Bell Jar,Sylvia Plath,1963
+B016,Brideshead Revisited,Evelyn Waugh,1945
+B017,The Book Thief,Markus Zusak,2005
+B018,Blindness,José Saramago,1995
+B019,Breakfast at Tiffany's,Truman Capote,1958
+B020,The Big Sleep,Raymond Chandler,1939
+B021,Buddenbrooks,Thomas Mann,1901
+B022,The Catcher in the Rye,J. D. Salinger,1951
+B023,Crime and Punishment,Fyodor Dostoevsky,1866
+B024,Catch-22,Joseph Heller,1961
+B025,The Count of Monte Cristo,Alexandre Dumas,1844
+B026,A Clockwork Orange,Anthony Burgess,1962
+B027,The Call of the Wild,Jack London,1903
+B028,Cloud Atlas,David Mitchell,2004
+B029,The Color Purple,Alice Walker,1982
+B030,Candide,Voltaire,1759
+B031,The Castle,Franz Kafka,1926
+B032,A Christmas Carol,Charles Dickens,1843
+B033,Dune,Frank Herbert,1965
+B034,Don Quixote,Miguel de Cervantes,1605
+B035,Dracula,Bram Stoker,1897
+B036,David Copperfield,Charles Dickens,1850
+B037,The Da Vinci Code,Dan Brown,2003
+B038,Doctor Zhivago,Boris Pasternak,1957
+B039,Demian,Hermann Hesse,1919
+B040,Death in Venice,Thomas Mann,1912
+B041,The Divine Comedy,Dante Alighieri,1320
+B042,Dubliners,James Joyce,1914
+B043,Emma,Jane Austen,1815
+B044,East of Eden,John Steinbeck,1952
+B045,Ethan Frome,Edith Wharton,1911
+B046,The English Patient,Michael Ondaatje,1992
+B047,Eugene Onegin,Alexander Pushkin,1833
+B048,Ender's Game,Orson Scott Card,1985
+B049,Everything Is Illuminated,Jonathan Safran Foer,2002
+B050,The Elegance of the Hedgehog,Muriel Barbery,2006
+B051,Educated,Tara Westover,2018
+B052,Frankenstein,Mary Shelley,1818
+B053,Fahrenheit 451,Ray Bradbury,1953
+B054,Fight Club,Chuck Palahniuk,1996
+B055,Faust,Johann Wolfgang von Goethe,1808
+B056,Far from the Madding Crowd,Thomas Hardy,1874
+B057,The Fault in Our Stars,John Green,2012
+B058,Flowers for Algernon,Daniel Keyes,1966
+B059,Foundation,Isaac Asimov,1951
+B060,The Fellowship of the Ring,J. R. R. Tolkien,1954
+B061,Fathers and Sons,Ivan Turgenev,1862
+B062,A Farewell to Arms,Ernest Hemingway,1929
+B063,The Great Gatsby,F. Scott Fitzgerald,1925
+B064,Great Expectations,Charles Dickens,1861
+B065,The Grapes of Wrath,John Steinbeck,1939
+B066,Gone with the Wind,Margaret Mitchell,1936
+B067,Gulliver's Travels,Jonathan Swift,1726
+B068,Gone Girl,Gillian Flynn,2012
+B069,Good Omens,Terry Pratchett and Neil Gaiman,1990
+B070,The Godfather,Mario Puzo,1969
+B071,Germinal,Émile Zola,1885
+B072,The Girl with the Dragon Tattoo,Stieg Larsson,2005
+B073,Go Tell It on the Mountain,James Baldwin,1953
+B074,The Hobbit,J. R. R. Tolkien,1937
+B075,Hamlet,William Shakespeare,1603
+B076,Heart of Darkness,Joseph Conrad,1899
+B077,The Handmaid's Tale,Margaret Atwood,1985
+B078,Harry Potter and the Philosopher's Stone,J. K. Rowling,1997
+B079,The Hitchhiker's Guide to the Galaxy,Douglas Adams,1979
+B080,The Hunger Games,Suzanne Collins,2008
+B081,Heidi,Johanna Spyri,1881
+B082,The House of the Spirits,Isabel Allende,1982
+B083,The Hound of the Baskervilles,Arthur Conan Doyle,1902
+B084,Invisible Man,Ralph Ellison,1952
+B085,The Idiot,Fyodor Dostoevsky,1869
+B086,If on a Winter's Night a Traveller,Italo Calvino,1979
+B087,In Cold Blood,Truman Capote,1966
+B088,Ivanhoe,Walter Scott,1819
+B089,The Importance of Being Earnest,Oscar Wilde,1895
+B090,It,Stephen King,1986
+B091,"I, Robot",Isaac Asimov,1950
+B092,Inferno,Dan Brown,2013
+B093,The Island of Doctor Moreau,H. G. Wells,1896
+B094,Jane Eyre,Charlotte Brontë,1847
+B095,Jurassic Park,Michael Crichton,1990
+B096,The Jungle Book,Rudyard Kipling,1894
+B097,The Joy Luck Club,Amy Tan,1989
+B098,Journey to the Centre of the Earth,Jules Verne,1864
+B099,Jude the Obscure,Thomas Hardy,1895
+B100,Julius Caesar,William Shakespeare,1599
+B101,Jonathan Strange & Mr Norrell,Susanna Clarke,2004
+B102,The Jungle,Upton Sinclair,1906
+B103,Jamaica Inn,Daphne du Maurier,1936
+B104,The Kite Runner,Khaled Hosseini,2003
+B105,Kafka on the Shore,Haruki Murakami,2002
+B106,King Lear,William Shakespeare,1606
+B107,Kidnapped,Robert Louis Stevenson,1886
+B108,Kim,Rudyard Kipling,1901
+B109,Killing Floor,Lee Child,1997
+B110,Kane and Abel,Jeffrey Archer,1979
+B111,The Kreutzer Sonata,Leo Tolstoy,1889
+B112,Klara and the Sun,Kazuo Ishiguro,2021
+B113,Lolita,Vladimir Nabokov,1955
+B114,Little Women,Louisa May Alcott,1868
+B115,Lord of the Flies,William Golding,1954
+B116,Les Misérables,Victor Hugo,1862
+B117,Life of Pi,Yann Martel,2001
+B118,The Little Prince,Antoine de Saint-Exupéry,1943
+B119,Love in the Time of Cholera,Gabriel García Márquez,1985
+B120,Lady Chatterley's Lover,D. H. Lawrence,1928
+B121,The Lovely Bones,Alice Sebold,2002
+B122,Leviathan,Thomas Hobbes,1651
+B123,Little Fires Everywhere,Celeste Ng,2017
+B124,Moby-Dick,Herman Melville,1851
+B125,Middlemarch,George Eliot,1871
+B126,Madame Bovary,Gustave Flaubert,1856
+B127,The Metamorphosis,Franz Kafka,1915
+B128,Mrs Dalloway,Virginia Woolf,1925
+B129,The Master and Margarita,Mikhail Bulgakov,1967
+B130,Macbeth,William Shakespeare,1606
+B131,Midnight's Children,Salman Rushdie,1981
+B132,The Magic Mountain,Thomas Mann,1924
+B133,Mansfield Park,Jane Austen,1814
+B134,Murder on the Orient Express,Agatha Christie,1934
+B135,My Brilliant Friend,Elena Ferrante,2011
+B136,Never Let Me Go,Kazuo Ishiguro,2005
+B137,The Name of the Rose,Umberto Eco,1980
+B138,Norwegian Wood,Haruki Murakami,1987
+B139,North and South,Elizabeth Gaskell,1855
+B140,Northanger Abbey,Jane Austen,1817
+B141,Native Son,Richard Wright,1940
+B142,The Night Circus,Erin Morgenstern,2011
+B143,Nausea,Jean-Paul Sartre,1938
+B144,Normal People,Sally Rooney,2018
+B145,Neuromancer,William Gibson,1984
+B146,Of Mice and Men,John Steinbeck,1937
+B147,The Old Man and the Sea,Ernest Hemingway,1952
+B148,One Hundred Years of Solitude,Gabriel García Márquez,1967
+B149,Oliver Twist,Charles Dickens,1838
+B150,On the Road,Jack Kerouac,1957
+B151,One Flew Over the Cuckoo's Nest,Ken Kesey,1962
+B152,Orlando,Virginia Woolf,1928
+B153,Othello,William Shakespeare,1603
+B154,The Outsiders,S. E. Hinton,1967
+B155,Oryx and Crake,Margaret Atwood,2003
+B156,The Old Curiosity Shop,Charles Dickens,1841
+B157,Pride and Prejudice,Jane Austen,1813
+B158,The Picture of Dorian Gray,Oscar Wilde,1890
+B159,Persuasion,Jane Austen,1817
+B160,The Plague,Albert Camus,1947
+B161,Perfume,Patrick Süskind,1985
+B162,The Pillars of the Earth,Ken Follett,1989
+B163,The Prince,Niccolò Machiavelli,1532
+B164,Peter Pan,J. M. Barrie,1911
+B165,The Pilgrim's Progress,John Bunyan,1678
+B166,The Portrait of a Lady,Henry James,1881
+B167,The Power,Naomi Alderman,2016
+B168,Quo Vadis,Henryk Sienkiewicz,1896
+B169,The Quiet American,Graham Greene,1955
+B170,Queenie,Candice Carty-Williams,2019
+B171,Quicksilver,Neal Stephenson,2003
+B172,The Queen's Gambit,Walter Tevis,1983
+B173,Quarantine,Jim Crace,1997
+B174,Quidditch Through the Ages,J. K. Rowling,2001
+B175,Rebecca,Daphne du Maurier,1938
+B176,The Road,Cormac McCarthy,2006
+B177,Robinson Crusoe,Daniel Defoe,1719
+B178,Romeo and Juliet,William Shakespeare,1597
+B179,The Remains of the Day,Kazuo Ishiguro,1989
+B180,Ready Player One,Ernest Cline,2011
+B181,The Red and the Black,Stendhal,1830
+B182,A Room with a View,E. M. Forster,1908
+B183,A Room of One's Own,Virginia Woolf,1929
+B184,The Return of the Native,Thomas Hardy,1878
+B185,Siddhartha,Hermann Hesse,1922
+B186,Slaughterhouse-Five,Kurt Vonnegut,1969
+B187,The Stranger,Albert Camus,1942
+B188,Sense and Sensibility,Jane Austen,1811
+B189,The Sun Also Rises,Ernest Hemingway,1926
+B190,Steppenwolf,Hermann Hesse,1927
+B191,The Shining,Stephen King,1977
+B192,Sapiens,Yuval Noah Harari,2011
+B193,The Secret History,Donna Tartt,1992
+B194,Snow Crash,Neal Stephenson,1992
+B195,The Scarlet Letter,Nathaniel Hawthorne,1850
+B196,Solaris,Stanislaw Lem,1961
+B197,To Kill a Mockingbird,Harper Lee,1960
+B198,Things Fall Apart,Chinua Achebe,1958
+B199,The Trial,Franz Kafka,1925
+B200,Treasure Island,Robert Louis Stevenson,1883
+B201,Tess of the d'Urbervilles,Thomas Hardy,1891
+B202,To the Lighthouse,Virginia Woolf,1927
+B203,The Time Machine,H. G. Wells,1895
+B204,A Tale of Two Cities,Charles Dickens,1859
+B205,Twenty Thousand Leagues Under the Sea,Jules Verne,1870
+B206,The Tin Drum,Günter Grass,1959
+B207,The Testaments,Margaret Atwood,2019
+B208,The Three Musketeers,Alexandre Dumas,1844
+B209,Ulysses,James Joyce,1922
+B210,Uncle Tom's Cabin,Harriet Beecher Stowe,1852
+B211,The Unbearable Lightness of Being,Milan Kundera,1984
+B212,Under the Volcano,Malcolm Lowry,1947
+B213,Utopia,Thomas More,1516
+B214,The Underground Railroad,Colson Whitehead,2016
+B215,Unbroken,Laura Hillenbrand,2010
+B216,The Unconsoled,Kazuo Ishiguro,1995
+B217,Under the Dome,Stephen King,2009
+B218,Vanity Fair,William Makepeace Thackeray,1848
+B219,The Virgin Suicides,Jeffrey Eugenides,1993
+B220,Villette,Charlotte Brontë,1853
+B221,The Vegetarian,Han Kang,2007
+B222,Vile Bodies,Evelyn Waugh,1930
+B223,The Valley of Fear,Arthur Conan Doyle,1915
+B224,Vernon God Little,DBC Pierre,2003
+B225,V for Vendetta,Alan Moore,1989
+B226,Vineland,Thomas Pynchon,1990
+B227,War and Peace,Leo Tolstoy,1869
+B228,Wuthering Heights,Emily Brontë,1847
+B229,The War of the Worlds,H. G. Wells,1898
+B230,White Teeth,Zadie Smith,2000
+B231,Watership Down,Richard Adams,1972
+B232,The Waves,Virginia Woolf,1931
+B233,Wide Sargasso Sea,Jean Rhys,1966
+B234,The Wind-Up Bird Chronicle,Haruki Murakami,1994
+B235,Where the Crawdads Sing,Delia Owens,2018
+B236,Wolf Hall,Hilary Mantel,2009
+B237,The Wonderful Wizard of Oz,L. Frank Baum,1900
+B238,The Woman in White,Wilkie Collins,1859
+B239,Xenocide,Orson Scott Card,1991
+B240,Xala,Ousmane Sembène,1973
+B241,Xingu,Edith Wharton,1916
+B242,The Yellow Wallpaper,Charlotte Perkins Gilman,1892
+B243,Yellowface,R. F. Kuang,2023
+B244,The Year of Magical Thinking,Joan Didion,2005
+B245,You,Caroline Kepnes,2014
+B246,The Years,Virginia Woolf,1937
+B247,The Yiddish Policemen's Union,Michael Chabon,2007
+B248,Youth,Joseph Conrad,1902
+B249,Zorba the Greek,Nikos Kazantzakis,1946
+B250,Zen and the Art of Motorcycle Maintenance,Robert M. Pirsig,1974
+B251,Zuleika Dobson,Max Beerbohm,1911
+B252,Zazie in the Metro,Raymond Queneau,1959
+B253,Zero K,Don DeLillo,2016
+B254,The Zahir,Paulo Coelho,2005
+B255,Zami: A New Spelling of My Name,Audre Lorde,1982
+B256,1984,George Orwell,1949
+B257,2001: A Space Odyssey,Arthur C. Clarke,1968
+B258,11/22/63,Stephen King,2011
+B259,4 3 2 1,Paul Auster,2017
+B260,1Q84,Haruki Murakami,2009
+B261,The 7 Habits of Highly Effective People,Stephen R. Covey,1989
+B262,13 Reasons Why,Jay Asher,2007
+B263,2666,Roberto Bolaño,2004
+B264,The 100-Year-Old Man Who Climbed Out of the Window and Disappeared,Jonas Jonasson,2009
+B265,"84, Charing Cross Road",Helene Hanff,1970
+B266,1776,David McCullough,2005
