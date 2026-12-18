@@ -47,11 +47,12 @@ administration (directly in `data/users.csv`).
 - Log in with `username password` on one line, register with
   `username password password`.
 - Passwords are stored only as SHA-256 hashes.
+- Usernames are not case-sensitive: `Alice` logs in to the `alice` account.
 
 **Catalogue** (266 real books)
 - Browse by first letter (A–Z, `#` for titles starting with a number) or search
   by title/author. Leading articles are ignored: *The Hobbit* is under **H**.
-- Every book has 3 paperback + 3 hardcover copies to lend, plus one reading
+- Most books have 3 paperback + 3 hardcover copies to lend, plus one reading
   copy that stays in the library. Some books also have a *limited edition*
   (library use only); two rare books exist only as a limited edition.
 - Members see how many copies are free and when the next copy is due back;
@@ -82,7 +83,9 @@ administration (directly in `data/users.csv`).
   member, active penalties (overdue books, borrowed longest ago first, and
   rights locked by late returns), search by book title.
 - *Restock*: books whose loanable copies are all on loan get a Restock option
-  that sends a (simulated) order to the supplier.
+  that sends a (simulated) order to the supplier. Orders are shared by all
+  librarians and saved, so an ordered book shows as *(on delivery)* and cannot
+  be ordered again by anyone. The order ends when a copy is returned.
 
   To see it quickly: a few old books have only one loanable copy
   (*Eugene Onegin*, *Leviathan*, *The Pilgrim's Progress*, *The Red and the
@@ -94,8 +97,9 @@ administration (directly in `data/users.csv`).
 - Every book is sold as paperback (€7–12) and hardcover (€13–18), each with its
   own price and stock.
 - Add to cart → view cart → checkout.
-- Books marked as on sale are 20% off. On top of that, a volume discount on the
-  total number of books: 3+ books 10%, 5+ books 15%, 10+ books 20%.
+- Books on sale are 20% off. A sale can be on both cover types or only on the
+  paperback or the hardcover. On top of that, a volume discount on the total
+  number of books: 3+ books 10%, 5+ books 15%, 10+ books 20%.
 - Orders get a number such as `#001` and are ready for pickup one day after
   ordering.
 
@@ -177,12 +181,12 @@ is run.)
 ## Dates
 
 All new dates (loan date, due date, return date, order date) come from one
-function, `current_date()` in `file_manager.py`. By default it returns the real
+function, `current_date()` in `dates.py`. By default it returns the real
 date: nobody knows when the program will be opened, so fixed dates would make
 the data go stale. Only the two demo loans of `bob` and `carol` have fixed
 dates in the past, on purpose, to demonstrate overdue books.
 
-To run the whole program on a fixed day, change one line in `file_manager.py`:
+To run the whole program on a fixed day, change one line in `dates.py`:
 
 ```python
 SIMULATED_TODAY = date(2026, 11, 20)
@@ -197,7 +201,8 @@ the real date again.
 Sapientia-Library/
 ├── main.py              Menus and user interaction (entry point)
 ├── exceptions.py        LibraryError and its subclasses
-├── file_manager.py      CSV reading/writing and date helpers
+├── file_manager.py      CSV reading and writing
+├── dates.py             Today's date and date formats
 ├── models/
 │   ├── person.py        Person, Member, Librarian
 │   ├── book.py          Book, BookCopy
@@ -213,12 +218,15 @@ Sapientia-Library/
 │   ├── copies.csv       Every physical copy and whether it can be lent
 │   ├── loans.csv        Loan records, including return dates and locks
 │   ├── store_stock.csv  Bookstore prices and stock per cover type, sale flags
-│   └── orders.csv       Placed bookstore orders
+│   ├── orders.csv       Placed bookstore orders
+│   └── restock.csv      Restock orders sent by librarians
 ├── tests/
 │   └── test_rules.py    unittest tests for the main rules
 └── docs/
     └── design-decisions.md  Decisions made before writing the code
 ```
 
-The program saves changes immediately (new account, loan, return, order), so
-nothing is lost when it is closed.
+The program saves changes immediately (new account, loan, return, order,
+restock), so nothing is lost when it is closed. If a file cannot be written,
+for example because it is open in Excel, the program shows an error and asks
+you to close the file and try again.

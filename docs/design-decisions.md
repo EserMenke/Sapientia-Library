@@ -15,19 +15,20 @@ Decisions for the B100 Individual Project, written down before starting the code
 - The brief asks for at least 4 methods per class, so every main class gets at least 4.
 
 ## Folder structure
-`main.py`, `models/` (person, book, loan, order, store_item), `services/` (library, bookstore), `exceptions.py`, `file_manager.py`, `data/` (CSV files), `tests/` (unittest), `README.md`
+`main.py`, `models/` (person, book, loan, order, store_item), `services/` (library, bookstore), `exceptions.py`, `file_manager.py` (CSV files), `dates.py` (today and date formats), `data/` (CSV files), `tests/` (unittest), `README.md`
 
 ## Login
 - Opening menu: Log in / Register / Exit. Nothing can be done without logging in.
 - Log in: `username password` on one line. Register: `username password password`.
 - Register only creates member accounts. Librarian accounts come ready in the CSV (in real life the library management creates them).
 - No spaces in usernames or passwords, and no characters that could break the code or the CSV file (usernames: letters, digits, `_ . -`).
+- Usernames don't depend on upper and lower case: "Alice" and "alice" are the same account, so the same name can't be registered twice.
 - Passwords are stored with `hashlib.sha256`. The demo accounts are listed in the README and the report.
 - Browse catalogue is only in the menu after logging in.
 
 ## Catalogue and copies
 - The books are real books (title, author, year).
-- Every book has 3 paperback + 3 hardcover copies that can be borrowed.
+- Most books have 3 paperback + 3 hardcover copies that can be borrowed.
 - Every book also has 1 reading copy: it can't be borrowed, only read inside the library. Its cover type depends on the book, mostly hardcover.
 - Some books also have a limited copy. It shows as "Limited" in the catalogue and has no borrow option (library use only).
 - 1-2 rare books exist only as a single limited copy, with no copies to borrow.
@@ -45,7 +46,7 @@ Decisions for the B100 Individual Project, written down before starting the code
 - Every late return locks 1 borrowing right for 14 days from the return day. Locks stack: a member who returns 3 books late can't borrow anything for 2 weeks. The end date is saved in the loan record, so nothing has to run in the background.
 - No renewals and no reservations.
 - All new dates come from the real date, since there is no way to know when the program will be run and fixed dates would go out of date.
-- "Today" comes from a single function (`current_date()` in `file_manager.py`) and nowhere else. One setting there (`SIMULATED_TODAY`) can switch the whole program to a fixed day, so the dates stay consistent everywhere.
+- "Today" comes from a single function (`current_date()` in `dates.py`) and nowhere else. One setting there (`SIMULATED_TODAY`) can switch the whole program to a fixed day, so the dates stay consistent everywhere.
 - The sample data has only 1-2 deliberately old loan records (to show overdue books). No ready-made penalty records.
 
 ### Member side
@@ -65,7 +66,9 @@ Decisions for the B100 Individual Project, written down before starting the code
   4. Search by book title: active loans whose title contains the search text.
 
 ## Restock
-- In the librarian menu, books whose loanable copies are all out get a "Restock" option. Choosing it shows an "Order sent to supplier" message. It isn't saved to a file (the same book can't be requested twice in one session).
+- In the librarian menu, books whose loanable copies are all out get a "Restock" option. Choosing it shows an "Order sent to supplier" message.
+- Restock orders are shared by all librarians and saved in `restock.csv` (book, librarian, date). Once one librarian orders a book, it shows as "(on delivery)" in the list and nobody can order it again; the message says who ordered it and when.
+- An order is no longer needed once a copy of the book is back on the shelf, so it is dropped then. Arriving copies aren't simulated.
 - To make the restock feature easy to try, some old books have only one loanable copy. Their reading copies stay.
 - carol's sample loan is on one of these books, so the restock list isn't empty when a librarian logs in. Lending one of the others with "Register loan" adds it to the list. Explained in the README.
 
@@ -74,7 +77,7 @@ Decisions for the B100 Individual Project, written down before starting the code
 - Only members can order. The bookstore's stock is separate from the library copies, and some books can be sold out. Members with overdue books can still order.
 - Currency: euro (€).
 - Every book is sold as paperback and hardcover, each with its own price and stock. Paperbacks cost between €7 and €12, hardcovers between €13 and €18, in steps of €0.50 (no .99 prices). A book can be sold out in one type and still available in the other.
-- Discounts: books marked `on_sale` in the CSV are a fixed 20% off. Then a volume discount on the total number of books: 3+ books 10%, 5+ books 15%, 10+ books 20%. More than one copy of the same book can be bought.
+- Discounts: items marked `on_sale` in the CSV are a fixed 20% off. The sale is set per cover type, so some books are on sale in both types and some only as a paperback or only as a hardcover. Then a volume discount on the total number of books: 3+ books 10%, 5+ books 15%, 10+ books 20%. More than one copy of the same book can be bought.
 - Flow: add to cart → view cart → continue (checkout).
 - Delivery choice: "Home delivery – 2 days (work in progress)" and "Pick up at Sapientia Library – 1 day".
 - After choosing pickup, payment choice: "Card payment (work in progress)" and "Payment on delivery".
@@ -82,5 +85,9 @@ Decisions for the B100 Individual Project, written down before starting the code
 - Order status: the ready date is the order date plus the delivery time, shown as one line like "Ready for pickup on ... – payment on delivery". No "Delivered" state. Orders can't be cancelled.
 - Order numbers look like `#001` ("Order #001 placed!"); after #999 they simply continue as #1000.
 
+## Saving
+- Every change is saved to the CSV files right away. If a file can't be written (e.g. it's open in Excel), the program shows an error that tells the user to close the file and try again.
+- Prices are rounded to cents at every step, so the lines in the cart always add up to the total.
+
 ## Tests
-- Short `unittest` tests in the `tests/` folder: discount calculation, borrowing limit, overdue block, late return lock, article sorting, login/register checks, active loan lists, order numbers. Run with `python -m unittest`. Used in the "Testing and Demonstration" section of the report.
+- Short `unittest` tests in the `tests/` folder: discount calculation, borrowing limit, overdue block, late return lock, article sorting, login/register checks, active loan lists, order numbers, shared restock orders, sale per cover type. Run with `python -m unittest`. Used in the "Testing and Demonstration" section of the report.

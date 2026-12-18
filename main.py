@@ -11,15 +11,18 @@ from exceptions import (
     LibraryError,
     NotFoundError,
 )
-from file_manager import current_date, format_date
-from models.book import OTHERS
+from dates import current_date, format_date
+from models.book import LOANABLE_TYPES, OTHERS
 from models.order import (
     DELIVERY_DAYS,
+    DELIVERY_LABELS,
     HOME_DELIVERY,
     LIBRARY_PICKUP,
     PAY_ON_DELIVERY,
+    PAYMENT_LABELS,
     Order,
 )
+from models.store_item import SALE_DISCOUNT, SALE_TEXT
 from services.bookstore import Bookstore
 from services.library import Library
 
@@ -147,7 +150,7 @@ def ask_letter_group(library):
         answer = answer.strip().upper()
         if answer == "0":
             return None
-        if answer == "#":
+        if answer == "#" and OTHERS in groups:
             return library.books_by_letter(OTHERS)
         if answer in groups:
             return library.books_by_letter(answer)
@@ -202,7 +205,7 @@ def print_book_details(book, show_holders):
     """
     today = current_date()
     print_header(str(book))
-    for cover_type in ("paperback", "hardcover"):
+    for cover_type in LOANABLE_TYPES:
         copies = book.loanable_copies(cover_type)
         if not copies:
             continue
@@ -446,9 +449,7 @@ def active_loans_menu(library):
 def restock_menu(library, librarian):
     """List books whose loanable copies are all out and offer Restock."""
     def restock_line(book):
-        if librarian.has_requested_restock(book):
-            return f"{book}  [order sent]"
-        return f"{book}  -> Restock"
+        return f"{book}  {librarian.restock_label(library, book)}"
 
     while True:
         print_header("Restock")
@@ -462,7 +463,10 @@ def restock_menu(library, librarian):
                                 "Select a book to restock")
         if book is None:
             return
-        print(librarian.request_restock(book))
+        try:
+            print(librarian.request_restock(library, book))
+        except LibraryError as error:
+            show_error(error)
         pause()
 
 
@@ -490,8 +494,13 @@ def librarian_catalog(library, librarian):
         if book.all_loanable_out():
             print()
             print("All loanable copies of this book are on loan.")
-            if ask_yes_no("Restock this book?"):
-                print(librarian.request_restock(book))
+            if library.restock_request_for(book) is not None:
+                print(librarian.request_restock(library, book))
+            elif ask_yes_no("Restock this book?"):
+                try:
+                    print(librarian.request_restock(library, book))
+                except LibraryError as error:
+                    show_error(error)
         pause()
 
 
@@ -502,7 +511,18 @@ def store_line(bookstore, book):
     items = bookstore.items_for_book(book)
     if not items:
         return f"{book.title} - {book.author}  [not sold here]"
-    sale = "  SALE -20%" if items[0].on_sale else ""
+    # A sale can be on both cover types or only on one of them. Only the
+    # cover types that are still in stock count.
+    sale_covers = []
+    for item in items:
+        if item.on_sale and item.is_in_stock():
+            sale_covers.append(item.cover_type)
+    if len(sale_covers) == len(items):
+        sale = f"  {SALE_TEXT}"
+    elif sale_covers:
+        sale = f"  {SALE_TEXT} on {' and '.join(sale_covers)}"
+    else:
+        sale = ""
     stock_parts = []
     for item in items:
         if item.is_in_stock():
@@ -575,7 +595,7 @@ def print_cart(bookstore, cart):
         item = bookstore.get_item(item_id)
         sale = " (sale)" if item.on_sale else ""
         line_total = item.unit_price() * quantity
-        print(f"  {quantity:>2} x {item.label()[:38]:<38} "
+        print(f"  {quantity:>2} x {item.label(38):<38} "
               f"€{item.unit_price():>6.2f}{sale:<7} = €{line_total:>7.2f}")
 
     totals = bookstore.calculate_totals(cart)
@@ -583,15 +603,14 @@ def print_cart(bookstore, cart):
     print("  " + "-" * (WIDTH - 4))
     print(f"  {'Price without discounts':<34}: €{totals['full_price']:.2f}")
     if totals["sale_savings"] > 0:
-        label = "Sale discount (-20%)"
+        label = f"Sale discount (-{int(SALE_DISCOUNT * 100)}%)"
         print(f"  {label:<34}: -€{totals['sale_savings']:.2f}")
     if totals["tier_rate"] > 0:
         percent = int(totals["tier_rate"] * 100)
         label = f"Volume discount ({percent}% for {count} books)"
         print(f"  {label:<34}: -€{totals['tier_savings']:.2f}")
     else:
-        print("  Tip: 3+ books 10% off, 5+ books 15% off, "
-              "10+ books 20% off.")
+        print(f"  Tip: {bookstore.tier_tip()}")
     print(f"  {'TOTAL':<34}: €{totals['total']:.2f}")
 
 
@@ -653,8 +672,10 @@ def checkout(bookstore, cart):
 
     print_header("Order summary")
     print_cart(bookstore, cart)
-    print("\n  Delivery: pick up at Sapientia Library (1 day)")
-    print("  Payment : payment on delivery")
+    days = DELIVERY_DAYS[delivery]
+    day_word = "day" if days == 1 else "days"
+    print(f"\n  Delivery: {DELIVERY_LABELS[delivery]} ({days} {day_word})")
+    print(f"  Payment : {PAYMENT_LABELS[payment]}")
     if not ask_yes_no("\nPlace the order?"):
         return False
     try:

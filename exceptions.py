@@ -5,6 +5,8 @@ empty cart...) is a subclass of LibraryError, so the menus can catch
 all of them with one "except LibraryError" and show a friendly message.
 """
 
+from dates import format_date
+
 
 class LibraryError(Exception):
     """Base class for the errors a user can run into.
@@ -45,7 +47,7 @@ class RegistrationError(LibraryError):
 
 
 class NotFoundError(LibraryError):
-    """Raised when a member, book or order cannot be found."""
+    """Raised when a member or a bookstore item cannot be found."""
 
     def __init__(self, kind, key):
         super().__init__(f"{kind} '{key}' was not found.")
@@ -59,8 +61,7 @@ class BookNotAvailableError(LibraryError):
     def __init__(self, title, next_due=None):
         hint = ""
         if next_due is not None:
-            due_text = next_due.strftime("%d/%m/%Y")
-            hint = f"The next copy is due back on {due_text}."
+            hint = f"The next copy is due back on {format_date(next_due)}."
         super().__init__(f"No loanable copy of '{title}' is available.", hint)
         self.title = title
         self.next_due = next_due
@@ -96,7 +97,7 @@ class BorrowLimitError(LibraryError):
         hint = f"Active loans: {active_count}, locked rights: {locked_count}."
         if locked_count > 0:
             hint += (" Locked rights come from late returns"
-                     " and free up after 14 days.")
+                     " and free up when the lock ends.")
         super().__init__(
             f"{username} has reached the borrowing limit of {limit} books.",
             hint,
@@ -134,10 +135,8 @@ class EmptyCartError(LibraryError):
 class DataFileError(LibraryError):
     """Raised when a data file is missing or cannot be read/written."""
 
-    def __init__(self, filename, reason):
-        super().__init__(
-            f"Problem with data file '{filename}': {reason}",
-            "Make sure the 'data' folder is next to main.py.",
-        )
+    def __init__(self, filename, reason, hint=""):
+        super().__init__(f"Problem with data file '{filename}': {reason}",
+                         hint)
         self.filename = filename
         self.reason = reason

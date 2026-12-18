@@ -2,6 +2,7 @@
 
 import hashlib
 
+from dates import format_date
 from exceptions import BorrowLimitError, OverdueLoanError
 
 
@@ -134,12 +135,6 @@ class Librarian(Person):
 
     role = "librarian"
 
-    def __init__(self, username, password_hash):
-        super().__init__(username, password_hash)
-        # Restock requests are not saved to a file; this list only stops
-        # the same book from being ordered twice in one session.
-        self.restock_requests = []
-
     def is_librarian(self):
         """Return True for staff accounts."""
         return True
@@ -148,13 +143,22 @@ class Librarian(Person):
         """Return the greeting shown after logging in."""
         return f"Logged in as librarian {self.username}."
 
-    def has_requested_restock(self, book):
-        """Return True if a restock was already sent for the book."""
-        return book.book_id in self.restock_requests
+    def restock_label(self, library, book):
+        """Return the note shown next to a book in the restock list."""
+        if library.restock_request_for(book) is not None:
+            return "(on delivery)"
+        return "-> Restock"
 
-    def request_restock(self, book):
-        """Send a (simulated) order to the supplier and return a message."""
-        if self.has_requested_restock(book):
-            return f"A restock order for '{book.title}' was already sent."
-        self.restock_requests.append(book.book_id)
+    def request_restock(self, library, book):
+        """Send a (simulated) order to the supplier and return a message.
+
+        The requests are shared by all librarians, so a book that another
+        librarian already ordered is not ordered again.
+        """
+        request = library.restock_request_for(book)
+        if request is not None:
+            username, request_date = request
+            return (f"'{book.title}' is already on delivery "
+                    f"(ordered by {username} on {format_date(request_date)}).")
+        library.add_restock_request(book, self.username)
         return f"Order sent to supplier: new copies of '{book.title}'."

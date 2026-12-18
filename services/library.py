@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+import dates
 import file_manager
 from exceptions import (
     AlreadyBorrowedError,
@@ -18,10 +19,12 @@ USERS_FILE = "users.csv"
 BOOKS_FILE = "books.csv"
 COPIES_FILE = "copies.csv"
 LOANS_FILE = "loans.csv"
+RESTOCK_FILE = "restock.csv"
 
 USER_FIELDS = ["username", "password_hash", "role"]
 LOAN_FIELDS = ["loan_id", "copy_id", "username", "loan_date",
                "due_date", "return_date", "lock_until"]
+RESTOCK_FIELDS = ["book_id", "librarian", "request_date"]
 
 # Besides letters and digits, usernames may only use these characters.
 # No spaces, because the login screen reads "username password" from a
@@ -37,7 +40,7 @@ def get_today(today=None):
     pass their own date so they can check the rules on specific days.
     """
     if today is None:
-        return file_manager.current_date()
+        return dates.current_date()
     return today
 
 
@@ -46,10 +49,14 @@ class Library:
 
     def __init__(self, data_folder=file_manager.DATA_FOLDER):
         self.data_folder = data_folder
-        self.users = {}    # username -> Member or Librarian
+        # Keys are lower case, so "Alice" and "alice" are the same account.
+        self.users = {}    # username in lower case -> Member or Librarian
         self.books = {}    # book_id -> Book
         self.copies = {}   # copy_id -> BookCopy
         self.loans = []    # every Loan, active and returned
+        # Restock orders on their way: book_id -> (librarian, request date).
+        # They are shared by all librarians and saved to a file.
+        self.restock_requests = {}
 
     # Loading and saving
 
@@ -59,6 +66,7 @@ class Library:
         self._load_books()
         self._load_copies()
         self._load_loans()
+        self._load_restock_requests()
 
     def _load_users(self):
         for row in file_manager.read_rows(USERS_FILE, self.data_folder):
@@ -66,7 +74,7 @@ class Library:
                 user = Librarian(row["username"], row["password_hash"])
             else:
                 user = Member(row["username"], row["password_hash"])
-            self.users[user.username] = user
+            self.users[user.username.lower()] = user
 
     def _load_books(self):
         for row in file_manager.read_rows(BOOKS_FILE, self.data_folder):
@@ -93,10 +101,10 @@ class Library:
                     row["loan_id"],
                     row["copy_id"],
                     row["username"],
-                    file_manager.parse_date(row["loan_date"]),
-                    file_manager.parse_date(row["due_date"]),
-                    file_manager.parse_date(row["return_date"]),
-                    file_manager.parse_date(row["lock_until"]),
+                    dates.parse_date(row["loan_date"]),
+                    dates.parse_date(row["due_date"]),
+                    dates.parse_date(row["return_date"]),
+                    dates.parse_date(row["lock_until"]),
                 )
             except ValueError:
                 # A broken date should not stop the whole program.
@@ -105,10 +113,19 @@ class Library:
                 continue
             self._link_loan(loan)
 
+    def _load_restock_requests(self):
+        for row in file_manager.read_rows(RESTOCK_FILE, self.data_folder):
+            book = self.books.get(row["book_id"])
+            # A book with a free copy again no longer needs its order.
+            if book is not None and book.all_loanable_out():
+                request_date = dates.parse_date(row["request_date"])
+                self.restock_requests[book.book_id] = (row["librarian"],
+                                                       request_date)
+
     def _link_loan(self, loan):
         """Connect a loan with its copy and member and remember it."""
         copy = self.copies.get(loan.copy_id)
-        member = self.users.get(loan.username)
+        member = self.users.get(loan.username.lower())
         if copy is None or not isinstance(member, Member):
             print(f"Warning: loan {loan.loan_id} refers to unknown data, "
                   "skipped.")
@@ -134,14 +151,14 @@ class Library:
 
         Raises AuthenticationError otherwise.
         """
-        user = self.users.get(username)
+        user = self.users.get(username.lower())
         if user is None or not user.check_password(password):
             raise AuthenticationError()
         return user
 
     def validate_new_account(self, username, password, password_again):
         """Check the registration data and raise RegistrationError if bad."""
-        if username in self.users:
+        if username.lower() in self.users:
             raise RegistrationError("this username is already taken.")
         if len(username) < 3 or len(username) > 20:
             raise RegistrationError(
@@ -165,14 +182,14 @@ class Library:
         """Create, save and return a new Member account."""
         self.validate_new_account(username, password, password_again)
         member = Member(username, Person.hash_password(password))
-        self.users[username] = member
+        self.users[username.lower()] = member
         file_manager.append_row(USERS_FILE, USER_FIELDS, member.to_row(),
                                 self.data_folder)
         return member
 
     def get_member(self, username):
         """Return the member with this username, or raise NotFoundError."""
-        user = self.users.get(username)
+        user = self.users.get(username.lower())
         if not isinstance(user, Member):
             raise NotFoundError("Member", username)
         return user
@@ -220,6 +237,22 @@ class Library:
             if book.all_loanable_out():
                 result.append(book)
         return self.sorted_books(result)
+
+    def restock_request_for(self, book):
+        """Return (librarian, date) of the book's restock order, or None."""
+        return self.restock_requests.get(book.book_id)
+
+    def add_restock_request(self, book, username, today=None):
+        """Save a new restock order for the book."""
+        today = get_today(today)
+        self.restock_requests[book.book_id] = (username, today)
+        rows = []
+        for book_id in self.restock_requests:
+            librarian, request_date = self.restock_requests[book_id]
+            rows.append({"book_id": book_id, "librarian": librarian,
+                         "request_date": dates.date_to_text(request_date)})
+        file_manager.write_rows(RESTOCK_FILE, RESTOCK_FIELDS, rows,
+                                self.data_folder)
 
     # Loans
 
@@ -269,6 +302,12 @@ class Library:
         was_late = loan.mark_returned(today)
         loan.copy.current_loan = None
         self.save_loans()
+        # A copy is back on the shelf, so a restock order for the book is
+        # not needed any more. It also drops out of the file the next time
+        # the file is written.
+        book = loan.copy.book
+        if not book.all_loanable_out():
+            self.restock_requests.pop(book.book_id, None)
         return was_late
 
     def active_loans(self):

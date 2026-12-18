@@ -4,6 +4,7 @@ Home delivery and card payment are shown as "work in progress". For now
 an order can only be picked up at the library and paid on delivery.
 """
 
+import dates
 import file_manager
 from exceptions import EmptyCartError, NotFoundError, OutOfStockError
 from models.order import Order
@@ -46,7 +47,7 @@ class Bookstore:
             order = Order(
                 row["username"],
                 row["order_id"],
-                file_manager.parse_date(row["order_date"]),
+                dates.parse_date(row["order_date"]),
                 row["delivery"],
                 row["payment"],
                 float(row["total"]),
@@ -103,7 +104,7 @@ class Bookstore:
     def calculate_totals(self, cart):
         """Work out the prices of a cart and return them in a dictionary.
 
-        The 20% sale price comes first, then the volume discount is taken off
+        The sale price comes first, then the volume discount is taken off
         that. Keys: full_price, sale_savings, after_sale, tier_rate,
         tier_savings, total.
         """
@@ -113,16 +114,27 @@ class Bookstore:
             item = self.get_item(item_id)
             full_price += item.full_price() * quantity
             after_sale += item.unit_price() * quantity
+        full_price = round(full_price, 2)
+        after_sale = round(after_sale, 2)
         rate = self.tier_rate(cart.total_quantity())
-        tier_savings = after_sale * rate
+        # Every amount is rounded to cents before the next step uses it, so
+        # the lines on the screen always add up to the total.
+        tier_savings = round(after_sale * rate, 2)
         return {
-            "full_price": round(full_price, 2),
+            "full_price": full_price,
             "sale_savings": round(full_price - after_sale, 2),
-            "after_sale": round(after_sale, 2),
+            "after_sale": after_sale,
             "tier_rate": rate,
-            "tier_savings": round(tier_savings, 2),
+            "tier_savings": tier_savings,
             "total": round(after_sale - tier_savings, 2),
         }
+
+    def tier_tip(self):
+        """Return the volume discount tiers as one line of text."""
+        parts = []
+        for minimum, rate in reversed(TIER_DISCOUNTS):
+            parts.append(f"{minimum}+ books {int(rate * 100)}% off")
+        return ", ".join(parts) + "."
 
     def place_order(self, cart, delivery, payment, today=None):
         """Turn the cart into a saved order and reduce the stock.
@@ -143,7 +155,7 @@ class Bookstore:
         # As in the library, the order date comes from current_date(), so
         # the ready date always follows the program's "today".
         if today is None:
-            today = file_manager.current_date()
+            today = dates.current_date()
         cart.order_id = self._next_order_id()
         cart.order_date = today
         cart.delivery = delivery
@@ -160,7 +172,7 @@ class Bookstore:
         """Return the orders of one member, newest first."""
         result = []
         for order in self.orders:
-            if order.username == username:
+            if order.username.lower() == username.lower():
                 result.append(order)
         result.reverse()
         return result

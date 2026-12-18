@@ -3,6 +3,7 @@
 # Every book marked as on sale gets the same discount. A single fixed
 # rate keeps the price list and the code simple.
 SALE_DISCOUNT = 0.20
+SALE_TEXT = f"SALE -{int(SALE_DISCOUNT * 100)}%"
 
 
 class StoreItem:
@@ -24,9 +25,17 @@ class StoreItem:
         """Return the code of the item, e.g. "B001-P" or "B001-H"."""
         return f"{self.book.book_id}-{self.cover_type[0].upper()}"
 
-    def label(self):
-        """Return the title with the cover type, e.g. "Dune (hardcover)"."""
-        return f"{self.book.title} ({self.cover_type})"
+    def label(self, max_length=None):
+        """Return the title with the cover type, e.g. "Dune (hardcover)".
+
+        With max_length only the title is shortened, so the cover type
+        always stays readable.
+        """
+        title = self.book.title
+        cover = f" ({self.cover_type})"
+        if max_length is not None and len(title) + len(cover) > max_length:
+            title = title[:max_length - len(cover) - 3] + "..."
+        return title + cover
 
     def full_price(self):
         """Return the normal price of one copy."""
@@ -54,7 +63,7 @@ class StoreItem:
         """Return the price as shown to customers."""
         if self.on_sale:
             return (f"€{self.unit_price():.2f} "
-                    f"(SALE -20%, was €{self.full_price():.2f})")
+                    f"({SALE_TEXT}, was €{self.full_price():.2f})")
         return f"€{self.full_price():.2f}"
 
     def to_row(self):

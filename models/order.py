@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from file_manager import date_to_text, format_date
+from dates import date_to_text, format_date
 
 HOME_DELIVERY = "home"
 LIBRARY_PICKUP = "pickup"
@@ -11,6 +11,11 @@ PAY_ON_DELIVERY = "on_delivery"
 
 # Delivery times in days, used to work out when an order is ready.
 DELIVERY_DAYS = {HOME_DELIVERY: 2, LIBRARY_PICKUP: 1}
+
+DELIVERY_LABELS = {
+    HOME_DELIVERY: "home delivery",
+    LIBRARY_PICKUP: "pick up at Sapientia Library",
+}
 
 PAYMENT_LABELS = {
     CARD_PAYMENT: "card payment",
@@ -85,7 +90,8 @@ class Order:
         for part in text.split(";"):
             if part == "":
                 continue
-            item_id, quantity = part.split("x")
+            # Split at the last "x", so the item id itself may contain one.
+            item_id, quantity = part.rsplit("x", 1)
             self.add_item(item_id, int(quantity))
 
     def to_row(self):

@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from datetime import date, timedelta
 
+import dates
 import file_manager
 from exceptions import (
     AlreadyBorrowedError,
@@ -34,6 +35,13 @@ def days_after(number):
     return DAY + timedelta(days=number)
 
 
+def on_sale(book_id, cover):
+    """Return the sale flag of a test stock row."""
+    if book_id == "B001" or (book_id == "B003" and cover == "hardcover"):
+        return "yes"
+    return "no"
+
+
 def write_test_data(folder):
     """Create four books with 3 paperback + 3 hardcover copies each."""
     users = [
@@ -41,6 +49,8 @@ def write_test_data(folder):
          "password_hash": Person.hash_password("pass1")},
         {"username": "staff", "role": "librarian",
          "password_hash": Person.hash_password("pass2")},
+        {"username": "other", "role": "librarian",
+         "password_hash": Person.hash_password("pass3")},
     ]
     books = []
     copies = []
@@ -54,13 +64,14 @@ def write_test_data(folder):
                 copies.append({"copy_id": f"{book_id}-{letter}{copy_number}",
                                "book_id": book_id, "cover_type": cover,
                                "loanable": "yes"})
-        # B001 is on sale; B004 has only two copies of each cover type.
+        # B001 is on sale, B003 only as a hardcover. B004 has only two
+        # copies of each cover type.
         for cover in ("paperback", "hardcover"):
             price = "10.00" if cover == "paperback" else "15.00"
             stock.append({"book_id": book_id, "cover_type": cover,
                           "price": price,
                           "stock": 2 if book_id == "B004" else 20,
-                          "on_sale": "yes" if book_id == "B001" else "no"})
+                          "on_sale": on_sale(book_id, cover)})
 
     file_manager.write_rows("users.csv", USER_FIELDS, users, folder)
     file_manager.write_rows("books.csv",
@@ -77,6 +88,9 @@ def write_test_data(folder):
     file_manager.write_rows("orders.csv",
                             ["order_id", "username", "order_date",
                              "delivery", "payment", "items", "total"],
+                            [], folder)
+    file_manager.write_rows("restock.csv",
+                            ["book_id", "librarian", "request_date"],
                             [], folder)
 
 
@@ -124,6 +138,12 @@ class TestAccounts(LibraryTestCase):
             register("new,user", "abcd", "abcd")    # comma in the name
         with self.assertRaises(RegistrationError):
             register("newuser", "abcd", "abce")     # passwords differ
+
+    def test_usernames_ignore_upper_and_lower_case(self):
+        with self.assertRaises(RegistrationError):
+            self.library.register_member("Anna", "abcd", "abcd")
+        self.assertIs(self.library.login("ANNA", "pass1"), self.member)
+        self.assertIs(self.library.get_member("Anna"), self.member)
 
     def test_registered_member_is_saved(self):
         self.library.register_member("newuser", "abcd", "abcd")
@@ -191,7 +211,7 @@ class TestLoans(LibraryTestCase):
 
     def test_simulated_today_is_used_for_loans_and_orders(self):
         # No date is passed in, so both have to use SIMULATED_TODAY.
-        file_manager.SIMULATED_TODAY = DAY
+        dates.SIMULATED_TODAY = DAY
         try:
             loan = self.library.borrow_book(self.member, self.book("B001"),
                                             "paperback")
@@ -204,7 +224,39 @@ class TestLoans(LibraryTestCase):
             self.assertEqual(order.order_date, DAY)
             self.assertEqual(order.ready_date(), days_after(1))
         finally:
-            file_manager.SIMULATED_TODAY = None
+            dates.SIMULATED_TODAY = None
+
+    def test_restock_order_is_shared_by_librarians(self):
+        book = self.book("B002")
+        for copy in book.loanable_copies():
+            copy.current_loan = Loan("L9999", copy.copy_id, "someone",
+                                     DAY, days_after(14))
+        staff = self.library.login("staff", "pass2")
+        other = self.library.login("other", "pass3")
+        self.assertEqual(staff.restock_label(self.library, book),
+                         "-> Restock")
+        staff.request_restock(self.library, book)
+        message = other.request_restock(self.library, book)
+        self.assertIn("already on delivery", message)
+        self.assertEqual(other.restock_label(self.library, book),
+                         "(on delivery)")
+
+    def test_restock_order_ends_when_a_copy_comes_back(self):
+        loans = []
+        for cover in ("paperback", "hardcover"):
+            for number in range(3):
+                member = self.library.register_member(
+                    f"user{cover[0]}{number}", "abcd", "abcd")
+                loans.append(self.library.borrow_book(
+                    member, self.book("B002"), cover, DAY))
+        staff = self.library.login("staff", "pass2")
+        staff.request_restock(self.library, self.book("B002"))
+        # The order is saved, so it is still there after a restart.
+        reloaded = Library(self.temp_folder.name)
+        reloaded.load()
+        self.assertIn("B002", reloaded.restock_requests)
+        self.library.return_loan(loans[0], days_after(3))
+        self.assertIsNone(self.library.restock_request_for(self.book("B002")))
 
     def test_return_on_time_gives_no_lock(self):
         loan = self.borrow("B001", DAY)
@@ -249,6 +301,21 @@ class TestBookstore(LibraryTestCase):
         self.assertEqual(totals["after_sale"], 28.00)
         self.assertEqual(totals["tier_rate"], 0.10)   # 3 books
         self.assertEqual(totals["total"], 25.20)
+
+    def test_totals_add_up_to_the_cent(self):
+        # 3 x 11.95 makes the volume discount 3.585, which must not be
+        # rounded one way on the screen and another way in the total.
+        self.bookstore.get_item("B002-P").price = 11.95
+        cart = Order("anna")
+        self.bookstore.add_to_cart(cart, "B002-P", 3)
+        totals = self.bookstore.calculate_totals(cart)
+        shown = (totals["full_price"] - totals["sale_savings"]
+                 - totals["tier_savings"])
+        self.assertAlmostEqual(shown, totals["total"])
+
+    def test_sale_can_be_on_one_cover_type(self):
+        self.assertEqual(self.bookstore.get_item("B003-P").unit_price(), 10.0)
+        self.assertEqual(self.bookstore.get_item("B003-H").unit_price(), 12.0)
 
     def test_prices_by_cover_type(self):
         self.assertEqual(self.bookstore.get_item("B002-P").unit_price(), 10.0)

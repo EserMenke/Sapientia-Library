@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from file_manager import date_to_text, format_date
+from dates import date_to_text, format_date
 
 LOAN_PERIOD_DAYS = 14
 # A late return locks one borrowing right for this many days.
