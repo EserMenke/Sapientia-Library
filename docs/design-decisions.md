@@ -10,7 +10,7 @@ Decisions for the B100 Individual Project, written down before starting the code
 ## Classes
 - `Person` → `Member`, `Librarian` (inheritance)
 - `Book`, `BookCopy` (a copy's `cover_type` is paperback / hardcover / limited, plus a `loanable` field)
-- `Loan`, `Library`, `Bookstore`, `Order`, `StoreItem` (price, stock and sale status of a book in the bookstore)
+- `Loan`, `Library`, `Bookstore`, `Order`, `StoreItem` (one cover type of a book in the bookstore: price, stock and sale status)
 - Custom errors inherit from a common `LibraryError` class, which inherits from `Exception`: `BookNotAvailableError`, `BorrowLimitError`, `OverdueLoanError`, `OutOfStockError` etc. Most of them carry useful fields (book title, limit, next due date) and a hint shown to the user.
 - The brief asks for at least 4 methods per class, so every main class gets at least 4.
 
@@ -72,6 +72,7 @@ Decisions for the B100 Individual Project, written down before starting the code
 - The bookstore is called **Antiquus Bookstore**, menu title "ANTIQUUS BOOKSTORE - Partner of Sapientia Library".
 - Only members can order. The bookstore's stock is separate from the library copies, and some books can be sold out. Members with overdue books can still order.
 - Currency: euro (€).
+- Every book is sold as paperback and hardcover, each with its own price and stock. Paperbacks cost between €7 and €12, hardcovers between €13 and €18, in steps of €0.50 (no .99 prices). A book can be sold out in one type and still available in the other.
 - Discounts: books marked `on_sale` in the CSV are a fixed 20% off. Then a volume discount on the total number of books: 3+ books 10%, 5+ books 15%, 10+ books 20%. More than one copy of the same book can be bought.
 - Flow: add to cart → view cart → continue (checkout).
 - Delivery choice: "Home delivery – 2 days (work in progress)" and "Pick up at Sapientia Library – 1 day".

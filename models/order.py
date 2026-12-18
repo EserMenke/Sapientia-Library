@@ -22,7 +22,7 @@ class Order:
     """A bookstore order. While the member is still shopping it is the cart.
 
     The cart has no number or date yet; place_order() fills them in.
-    items is a dictionary like {"B001": 2} (book id: quantity).
+    items is a dictionary like {"B001-H": 2} (store item id: quantity).
     """
 
     def __init__(self, username, order_id="", order_date=None,
@@ -35,18 +35,18 @@ class Order:
         self.total = total
         self.items = {}
 
-    def add_item(self, book_id, quantity):
-        """Add copies of a book, merging with copies already in the order."""
-        self.items[book_id] = self.items.get(book_id, 0) + quantity
+    def add_item(self, item_id, quantity):
+        """Add copies of an item, merging with copies already in the order."""
+        self.items[item_id] = self.items.get(item_id, 0) + quantity
 
-    def remove_item(self, book_id):
-        """Remove a book from the order completely."""
-        if book_id in self.items:
-            del self.items[book_id]
+    def remove_item(self, item_id):
+        """Remove an item from the order completely."""
+        if item_id in self.items:
+            del self.items[item_id]
 
-    def quantity_of(self, book_id):
-        """Return how many copies of a book are in the order."""
-        return self.items.get(book_id, 0)
+    def quantity_of(self, item_id):
+        """Return how many copies of an item are in the order."""
+        return self.items.get(item_id, 0)
 
     def total_quantity(self):
         """Return the number of books in the order (all copies counted)."""
@@ -74,10 +74,10 @@ class Order:
         return f"Arrives on {format_date(ready)} - {payment}"
 
     def items_to_text(self):
-        """Return the items as text for the CSV file, e.g. "B001x2;B014x1"."""
+        """Return the items as text for the CSV file, e.g. "B001-Hx2"."""
         parts = []
-        for book_id, quantity in self.items.items():
-            parts.append(f"{book_id}x{quantity}")
+        for item_id, quantity in self.items.items():
+            parts.append(f"{item_id}x{quantity}")
         return ";".join(parts)
 
     def load_items_from_text(self, text):
@@ -85,8 +85,8 @@ class Order:
         for part in text.split(";"):
             if part == "":
                 continue
-            book_id, quantity = part.split("x")
-            self.add_item(book_id, int(quantity))
+            item_id, quantity = part.split("x")
+            self.add_item(item_id, int(quantity))
 
     def to_row(self):
         """Return the order as a dictionary for the CSV file."""

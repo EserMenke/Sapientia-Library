@@ -14,7 +14,7 @@ from models.store_item import StoreItem
 STOCK_FILE = "store_stock.csv"
 ORDERS_FILE = "orders.csv"
 
-STOCK_FIELDS = ["book_id", "price", "stock", "on_sale"]
+STOCK_FIELDS = ["book_id", "cover_type", "price", "stock", "on_sale"]
 ORDER_FIELDS = ["order_id", "username", "order_date", "delivery",
                 "payment", "items", "total"]
 
@@ -29,7 +29,7 @@ class Bookstore:
     def __init__(self, library, data_folder=file_manager.DATA_FOLDER):
         self.library = library
         self.data_folder = data_folder
-        self.items = {}    # book_id -> StoreItem
+        self.items = {}    # item id ("B001-P") -> StoreItem
         self.orders = []
 
     # Loading and saving
@@ -40,9 +40,9 @@ class Bookstore:
             book = self.library.books.get(row["book_id"])
             if book is None:
                 continue
-            item = StoreItem(book, float(row["price"]), int(row["stock"]),
-                             row["on_sale"] == "yes")
-            self.items[book.book_id] = item
+            item = StoreItem(book, row["cover_type"], float(row["price"]),
+                             int(row["stock"]), row["on_sale"] == "yes")
+            self.items[item.item_id()] = item
 
         for row in file_manager.read_rows(ORDERS_FILE, self.data_folder):
             order = Order(
@@ -66,14 +66,22 @@ class Bookstore:
 
     # Shopping
 
-    def get_item(self, book_id):
-        """Return the StoreItem of a book, or raise NotFoundError."""
-        item = self.items.get(book_id)
+    def get_item(self, item_id):
+        """Return the StoreItem with this id, or raise NotFoundError."""
+        item = self.items.get(item_id)
         if item is None:
-            raise NotFoundError("Book in the bookstore", book_id)
+            raise NotFoundError("Book in the bookstore", item_id)
         return item
 
-    def add_to_cart(self, cart, book_id, quantity):
+    def items_for_book(self, book):
+        """Return the items (paperback, hardcover) sold for a book."""
+        result = []
+        for item in self.items.values():
+            if item.book is book:
+                result.append(item)
+        return result
+
+    def add_to_cart(self, cart, item_id, quantity):
         """Add copies to the cart if there is enough stock.
 
         Raises ValueError for a quantity below 1 and OutOfStockError if the
@@ -81,11 +89,11 @@ class Bookstore:
         """
         if quantity <= 0:
             raise ValueError("quantity must be at least 1")
-        item = self.get_item(book_id)
-        wanted = cart.quantity_of(book_id) + quantity
+        item = self.get_item(item_id)
+        wanted = cart.quantity_of(item_id) + quantity
         if not item.has_enough(wanted):
-            raise OutOfStockError(item.book.title, wanted, item.stock)
-        cart.add_item(book_id, quantity)
+            raise OutOfStockError(item.label(), wanted, item.stock)
+        cart.add_item(item_id, quantity)
 
     def tier_rate(self, quantity):
         """Return the volume discount rate for a number of books."""
@@ -103,9 +111,9 @@ class Bookstore:
         """
         full_price = 0.0
         after_sale = 0.0
-        for book_id, quantity in cart.items.items():
-            item = self.get_item(book_id)
-            full_price += item.price * quantity
+        for item_id, quantity in cart.items.items():
+            item = self.get_item(item_id)
+            full_price += item.full_price() * quantity
             after_sale += item.unit_price() * quantity
         rate = self.tier_rate(cart.total_quantity())
         tier_savings = after_sale * rate
@@ -126,13 +134,13 @@ class Bookstore:
         """
         if cart.is_empty():
             raise EmptyCartError()
-        for book_id, quantity in cart.items.items():
-            item = self.get_item(book_id)
+        for item_id, quantity in cart.items.items():
+            item = self.get_item(item_id)
             if not item.has_enough(quantity):
-                raise OutOfStockError(item.book.title, quantity, item.stock)
+                raise OutOfStockError(item.label(), quantity, item.stock)
 
-        for book_id, quantity in cart.items.items():
-            self.get_item(book_id).reduce_stock(quantity)
+        for item_id, quantity in cart.items.items():
+            self.get_item(item_id).reduce_stock(quantity)
 
         # As in the library, the order date comes from date.today() so
         # the ready date is always relative to the real current day.

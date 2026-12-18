@@ -54,10 +54,13 @@ def write_test_data(folder):
                 copies.append({"copy_id": f"{book_id}-{letter}{copy_number}",
                                "book_id": book_id, "cover_type": cover,
                                "loanable": "yes"})
-        # B001 is on sale; B004 has only two copies in the bookstore.
-        stock.append({"book_id": book_id, "price": "10.00",
-                      "stock": 2 if book_id == "B004" else 20,
-                      "on_sale": "yes" if book_id == "B001" else "no"})
+        # B001 is on sale; B004 has only two copies of each cover type.
+        for cover in ("paperback", "hardcover"):
+            price = "10.00" if cover == "paperback" else "15.00"
+            stock.append({"book_id": book_id, "cover_type": cover,
+                          "price": price,
+                          "stock": 2 if book_id == "B004" else 20,
+                          "on_sale": "yes" if book_id == "B001" else "no"})
 
     file_manager.write_rows("users.csv", USER_FIELDS, users, folder)
     file_manager.write_rows("books.csv",
@@ -68,7 +71,8 @@ def write_test_data(folder):
                             copies, folder)
     file_manager.write_rows("loans.csv", LOAN_FIELDS, [], folder)
     file_manager.write_rows("store_stock.csv",
-                            ["book_id", "price", "stock", "on_sale"],
+                            ["book_id", "cover_type", "price", "stock",
+                             "on_sale"],
                             stock, folder)
     file_manager.write_rows("orders.csv",
                             ["order_id", "username", "order_date",
@@ -222,30 +226,39 @@ class TestBookstore(LibraryTestCase):
 
     def test_sale_and_volume_discount_together(self):
         cart = Order("anna")
-        self.bookstore.add_to_cart(cart, "B001", 1)   # sale: 10.00 -> 8.00
-        self.bookstore.add_to_cart(cart, "B002", 2)   # 2 x 10.00
+        self.bookstore.add_to_cart(cart, "B001-P", 1)  # sale: 10.00 -> 8.00
+        self.bookstore.add_to_cart(cart, "B002-P", 2)  # 2 x 10.00
         totals = self.bookstore.calculate_totals(cart)
         self.assertEqual(totals["after_sale"], 28.00)
         self.assertEqual(totals["tier_rate"], 0.10)   # 3 books
         self.assertEqual(totals["total"], 25.20)
 
+    def test_prices_by_cover_type(self):
+        self.assertEqual(self.bookstore.get_item("B002-P").unit_price(), 10.0)
+        self.assertEqual(self.bookstore.get_item("B002-H").unit_price(), 15.0)
+        # On sale: 20% off both cover types.
+        self.assertEqual(self.bookstore.get_item("B001-H").unit_price(), 12.0)
+
     def test_out_of_stock(self):
         cart = Order("anna")
-        self.bookstore.add_to_cart(cart, "B004", 2)
+        self.bookstore.add_to_cart(cart, "B004-P", 2)
         with self.assertRaises(OutOfStockError):
-            self.bookstore.add_to_cart(cart, "B004", 1)
+            self.bookstore.add_to_cart(cart, "B004-P", 1)
+        # The hardcover stock is separate, so it can still be bought.
+        self.bookstore.add_to_cart(cart, "B004-H", 1)
 
     def test_place_order_reduces_stock(self):
         cart = Order("anna")
-        self.bookstore.add_to_cart(cart, "B002", 3)
+        self.bookstore.add_to_cart(cart, "B002-P", 3)
         order = self.bookstore.place_order(cart, "pickup", "on_delivery",
                                            DAY)
-        self.assertEqual(self.bookstore.get_item("B002").stock, 17)
+        self.assertEqual(self.bookstore.get_item("B002-P").stock, 17)
+        self.assertEqual(self.bookstore.get_item("B002-H").stock, 20)
         self.assertEqual(order.ready_date(), days_after(1))
 
     def test_order_numbers(self):
         cart = Order("anna")
-        self.bookstore.add_to_cart(cart, "B002", 1)
+        self.bookstore.add_to_cart(cart, "B002-P", 1)
         order = self.bookstore.place_order(cart, "pickup", "on_delivery",
                                            DAY)
         self.assertEqual(order.order_id, "#001")

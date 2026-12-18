@@ -91,6 +91,8 @@ administration (directly in `data/users.csv`).
   one of the other three with *Register loan* adds it to the list.
 
 **Antiquus Bookstore** (members only, separate stock from the library)
+- Every book is sold as paperback (€7–12) and hardcover (€13–18), each with its
+  own price and stock.
 - Add to cart → view cart → checkout.
 - Books marked as on sale are 20% off. On top of that, a volume discount on the
   total number of books: 3+ books 10%, 5+ books 15%, 10+ books 20%.
@@ -191,7 +193,7 @@ Sapientia-Library/
 │   ├── book.py          Book, BookCopy
 │   ├── loan.py          Loan
 │   ├── order.py         Order (also used as the shopping cart)
-│   └── store_item.py    StoreItem (price, stock, sale status)
+│   └── store_item.py    StoreItem (cover type, price, stock, sale status)
 ├── services/
 │   ├── library.py       Library: accounts, catalogue, loans, returns
 │   └── bookstore.py     Bookstore: stock, discounts, orders
@@ -200,7 +202,7 @@ Sapientia-Library/
 │   ├── books.csv        Book titles, authors and years
 │   ├── copies.csv       Every physical copy and whether it can be lent
 │   ├── loans.csv        Loan records, including return dates and locks
-│   ├── store_stock.csv  Bookstore prices, stock and sale flags
+│   ├── store_stock.csv  Bookstore prices and stock per cover type, sale flags
 │   └── orders.csv       Placed bookstore orders
 ├── tests/
 │   └── test_rules.py    unittest tests for the main rules

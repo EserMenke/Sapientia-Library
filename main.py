@@ -499,35 +499,73 @@ def librarian_catalog(library, librarian):
 
 # Bookstore
 
+def store_line(bookstore, book):
+    """Return one line of the bookstore list: title, sale and stock."""
+    items = bookstore.items_for_book(book)
+    if not items:
+        return f"{book.title} - {book.author}  [not sold here]"
+    sale = "  SALE -20%" if items[0].on_sale else ""
+    stock_parts = []
+    for item in items:
+        if item.is_in_stock():
+            stock_parts.append(f"{item.cover_type}: {item.stock}")
+    if stock_parts:
+        stock = ", ".join(stock_parts)
+    else:
+        stock = "sold out"
+    return f"{book.title} - {book.author}{sale}  [{stock}]"
+
+
+def choose_store_item(bookstore, book, cart):
+    """Show the cover types of a book and let the user pick one.
+
+    Returns the chosen StoreItem, or None if nothing is chosen.
+    """
+    items = bookstore.items_for_book(book)
+    in_stock = []
+    for item in items:
+        print(f"  {item.cover_type.capitalize():<10}: {item.price_text()}"
+              f"  ({item.stock} in stock, "
+              f"{cart.quantity_of(item.item_id())} in your cart)")
+        if item.is_in_stock():
+            in_stock.append(item)
+    if not in_stock:
+        print("\nSorry, this book is sold out.")
+        return None
+
+    print("\nWhich cover type?")
+    options = []
+    for number, item in enumerate(in_stock, start=1):
+        options.append((str(number), item.cover_type.capitalize()))
+    options.append(("0", "Cancel"))
+    choice = ask_menu_choice(options)
+    if choice == "0":
+        return None
+    return in_stock[int(choice) - 1]
+
+
 def store_browse(bookstore, cart):
     """Find a book in the bookstore and add copies to the cart."""
-    def store_line(book):
-        item = bookstore.items.get(book.book_id)
-        if item is None:
-            return f"{book.title} - {book.author}  [not sold here]"
-        if item.is_in_stock():
-            stock = f"{item.stock} in stock"
-        else:
-            stock = "sold out"
-        return f"{book.title} - {book.author}  {item.price_text()}  [{stock}]"
+    def describe(book):
+        return store_line(bookstore, book)
 
     while True:
-        book = select_book(bookstore.library, store_line)
+        book = select_book(bookstore.library, describe)
         if book is None:
             return
+        print_header(str(book))
+        if not bookstore.items_for_book(book):
+            print("Sorry, this book is not sold here.")
+            pause()
+            continue
         try:
-            item = bookstore.get_item(book.book_id)
-            print_header(str(book))
-            print(f"  Price : {item.price_text()}")
-            print(f"  Stock : {item.stock}")
-            print(f"  In your cart: {cart.quantity_of(book.book_id)}")
-            if not item.is_in_stock():
-                print("\nSorry, this book is sold out.")
-            else:
+            item = choose_store_item(bookstore, book, cart)
+            if item is not None:
                 quantity = ask_quantity()
                 if quantity is not None:
-                    bookstore.add_to_cart(cart, book.book_id, quantity)
-                    print(f"Added {quantity} x '{book.title}' to your cart.")
+                    bookstore.add_to_cart(cart, item.item_id(), quantity)
+                    print(f"Added {quantity} x '{item.label()}' "
+                          f"to your cart.")
         except LibraryError as error:
             show_error(error)
         pause()
@@ -535,11 +573,11 @@ def store_browse(bookstore, cart):
 
 def print_cart(bookstore, cart):
     """Print the cart lines and every discount."""
-    for book_id, quantity in cart.items.items():
-        item = bookstore.get_item(book_id)
+    for item_id, quantity in cart.items.items():
+        item = bookstore.get_item(item_id)
         sale = " (sale)" if item.on_sale else ""
         line_total = item.unit_price() * quantity
-        print(f"  {quantity:>2} x {item.book.title[:38]:<38} "
+        print(f"  {quantity:>2} x {item.label()[:38]:<38} "
               f"€{item.unit_price():>6.2f}{sale:<7} = €{line_total:>7.2f}")
 
     totals = bookstore.calculate_totals(cart)
@@ -638,9 +676,9 @@ def cart_menu(bookstore, cart):
 
     Returns the cart to keep using (a new empty one after an order).
     """
-    def cart_line(book_id):
-        title = bookstore.get_item(book_id).book.title
-        return f"{cart.quantity_of(book_id)} x {title}"
+    def cart_line(item_id):
+        label = bookstore.get_item(item_id).label()
+        return f"{cart.quantity_of(item_id)} x {label}"
 
     while True:
         print_header("Your cart")
@@ -662,10 +700,10 @@ def cart_menu(bookstore, cart):
             if checkout(bookstore, cart):
                 return Order(cart.username)
         elif choice == "2":
-            book_id = choose_from_list(list(cart.items), cart_line,
+            item_id = choose_from_list(list(cart.items), cart_line,
                                        "Remove which book?")
-            if book_id is not None:
-                cart.remove_item(book_id)
+            if item_id is not None:
+                cart.remove_item(item_id)
         elif choice == "3":
             if ask_yes_no("Remove every book from the cart?"):
                 cart = Order(cart.username)
@@ -681,10 +719,10 @@ def show_my_orders(bookstore, member):
     for order in orders:
         print(f"  {order.order_id}  {format_date(order.order_date)}  "
               f"{order.total_quantity()} book(s)  €{order.total:.2f}")
-        for book_id, quantity in order.items.items():
-            book = bookstore.library.books.get(book_id)
-            title = book.title if book is not None else book_id
-            print(f"       {quantity} x {title}")
+        for item_id, quantity in order.items.items():
+            item = bookstore.items.get(item_id)
+            label = item.label() if item is not None else item_id
+            print(f"       {quantity} x {label}")
         print(f"       Status: {order.status_text(today)}")
     pause()
 

@@ -6,23 +6,37 @@ SALE_DISCOUNT = 0.20
 
 
 class StoreItem:
-    """Price, stock and sale status of one book in the bookstore.
+    """One cover type of a book in the bookstore, with its stock.
 
+    Paperback and hardcover are separate items with their own stock.
     The bookstore has its own stock, so selling a book never changes
     the library copies.
     """
 
-    def __init__(self, book, price, stock, on_sale):
+    def __init__(self, book, cover_type, price, stock, on_sale):
         self.book = book
+        self.cover_type = cover_type
         self.price = price
         self.stock = stock
         self.on_sale = on_sale
 
+    def item_id(self):
+        """Return the code of the item, e.g. "B001-P" or "B001-H"."""
+        return f"{self.book.book_id}-{self.cover_type[0].upper()}"
+
+    def label(self):
+        """Return the title with the cover type, e.g. "Dune (hardcover)"."""
+        return f"{self.book.title} ({self.cover_type})"
+
+    def full_price(self):
+        """Return the normal price of one copy."""
+        return self.price
+
     def unit_price(self):
         """Return the price of one copy after the sale discount."""
         if self.on_sale:
-            return round(self.price * (1 - SALE_DISCOUNT), 2)
-        return self.price
+            return round(self.full_price() * (1 - SALE_DISCOUNT), 2)
+        return self.full_price()
 
     def is_in_stock(self):
         """Return True if at least one copy can be sold."""
@@ -40,17 +54,18 @@ class StoreItem:
         """Return the price as shown to customers."""
         if self.on_sale:
             return (f"€{self.unit_price():.2f} "
-                    f"(SALE -20%, was €{self.price:.2f})")
-        return f"€{self.price:.2f}"
+                    f"(SALE -20%, was €{self.full_price():.2f})")
+        return f"€{self.full_price():.2f}"
 
     def to_row(self):
         """Return the item as a dictionary for the CSV file."""
         return {
             "book_id": self.book.book_id,
+            "cover_type": self.cover_type,
             "price": f"{self.price:.2f}",
             "stock": self.stock,
             "on_sale": "yes" if self.on_sale else "no",
         }
 
     def __str__(self):
-        return f"{self.book.title} - {self.price_text()}"
+        return f"{self.label()} - {self.price_text()}"
