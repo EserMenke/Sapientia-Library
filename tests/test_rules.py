@@ -189,13 +189,20 @@ class TestLoans(LibraryTestCase):
         self.assertEqual(self.member.rights_left(days_after(33)), 2)
         self.assertEqual(self.member.rights_left(days_after(34)), 3)
 
-    def test_simulated_today_is_used_everywhere(self):
+    def test_simulated_today_is_used_for_loans_and_orders(self):
+        # No date is passed in, so both have to use SIMULATED_TODAY.
         file_manager.SIMULATED_TODAY = DAY
         try:
             loan = self.library.borrow_book(self.member, self.book("B001"),
                                             "paperback")
             self.assertEqual(loan.loan_date, DAY)
             self.assertEqual(loan.due_date, days_after(14))
+
+            cart = Order("anna")
+            self.bookstore.add_to_cart(cart, "B002-P", 1)
+            order = self.bookstore.place_order(cart, "pickup", "on_delivery")
+            self.assertEqual(order.order_date, DAY)
+            self.assertEqual(order.ready_date(), days_after(1))
         finally:
             file_manager.SIMULATED_TODAY = None
 
